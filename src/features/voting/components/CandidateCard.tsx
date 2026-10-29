@@ -74,19 +74,6 @@ const PhotoLink = styled(Link)`
   }
 `;
 
-const NumberBadge = styled.span`
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  padding: 4px 12px;
-  border-radius: ${({ theme }) => theme.radii.full};
-  background: ${({ theme }) => theme.colors.primary.DEFAULT};
-  color: ${({ theme }) => theme.colors.white};
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-`;
-
 const Body = styled.div`
   display: flex;
   flex: 1;
@@ -111,11 +98,15 @@ const Lga = styled.p`
   text-transform: uppercase;
 `;
 
-const Tagline = styled.p`
+const Bio = styled.p`
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   color: ${({ theme }) => theme.colors.gray700};
   font-size: 0.9rem;
   line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 `;
 
 const Spacer = styled.div`
@@ -148,20 +139,20 @@ const DetailsButton = styled(Button)`
 
 export function CandidateCard({ candidate }: { candidate: Candidate }) {
   const { isOpen } = useVotingCountdown();
+  const canVoteNow = isOpen && candidate.votable;
 
   return (
     <Frame>
       <Surface>
         <PhotoLink to={`/voting/${candidate.id}`} tabIndex={-1} aria-hidden>
-          <img src={candidate.photo} alt="" loading="lazy" />
-          <NumberBadge>No. {String(candidate.number).padStart(3, "0")}</NumberBadge>
+          <img src={candidate.photo ?? undefined} alt="" loading="lazy" />
         </PhotoLink>
         <Body>
           <div>
             <Name>{candidate.name}</Name>
             <Lga>{candidate.lga}</Lga>
           </div>
-          {candidate.tagline && <Tagline>{candidate.tagline}</Tagline>}
+          {candidate.bio && <Bio>{candidate.bio}</Bio>}
           <Spacer />
           <VoteCountBadge count={candidate.voteCount} />
           {/* <div>
@@ -171,13 +162,13 @@ export function CandidateCard({ candidate }: { candidate: Candidate }) {
             <DetailsButton variant="outline" asChild>
               <Link to={`/voting/${candidate.id}`}>View Details</Link>
             </DetailsButton>
-            {isOpen ? (
+            {canVoteNow ? (
               <Button variant="secondary" asChild>
                 <Link to={`/voting/${candidate.id}/vote`}>Vote Now</Link>
               </Button>
             ) : (
               <Button variant="secondary" disabled>
-                Voting closed
+                {candidate.votable ? "Voting closed" : "Opens at the Grand Finale"}
               </Button>
             )}
           </Actions>

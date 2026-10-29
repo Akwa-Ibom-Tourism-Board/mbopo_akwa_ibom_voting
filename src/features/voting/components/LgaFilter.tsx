@@ -1,5 +1,5 @@
 import { Combobox } from "@/shared/ui";
-import { AKWA_IBOM_LGAS } from "@/features/voting/data/mock-candidates";
+import { AKWA_IBOM_LGAS } from "@/lib/constants";
 import { ALL_LGAS } from "@/features/voting/constants";
 
 const OPTIONS = [ALL_LGAS, ...AKWA_IBOM_LGAS];

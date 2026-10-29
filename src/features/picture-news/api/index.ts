@@ -1,17 +1,37 @@
 import { useQuery } from "@tanstack/react-query";
-import { MOCK_NEWS } from "@/features/picture-news/data/mock-news";
+import { request } from "@/lib/http";
 import type { PictureNewsItem } from "@/features/picture-news/types";
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+interface BackendNewsPost {
+  id: string;
+  title: string;
+  summary: string;
+  body: string[];
+  coverImageUrl: string | null;
+  images: string[];
+  videoUrls: string[];
+  publishedAt: string;
+}
+
+const fromBackend = (p: BackendNewsPost): PictureNewsItem => ({
+  id: p.id,
+  title: p.title,
+  summary: p.summary,
+  coverImage: p.coverImageUrl ?? "",
+  images: p.images,
+  videoUrls: p.videoUrls,
+  body: p.body,
+  publishedAt: p.publishedAt,
+});
 
 export async function getPictureNewsList(): Promise<PictureNewsItem[]> {
-  await delay(300);
-  return [...MOCK_NEWS];
+  const posts = await request<BackendNewsPost[]>("/public/news");
+  return posts.map(fromBackend);
 }
 
 export async function getPictureNewsItem(id: string): Promise<PictureNewsItem | undefined> {
-  await delay(250);
-  return MOCK_NEWS.find((item) => item.id === id);
+  const posts = await getPictureNewsList();
+  return posts.find((item) => item.id === id);
 }
 
 export function usePictureNewsList() {

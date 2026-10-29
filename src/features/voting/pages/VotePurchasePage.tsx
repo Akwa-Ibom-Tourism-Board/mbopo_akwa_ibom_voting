@@ -161,6 +161,21 @@ export function VotePurchasePage() {
     );
   }
 
+  if (isError || !candidate) {
+    return (
+      <PageSection $clearHeader>
+        <Container $maxWidth={720}>
+          <StateMessage
+            title="Candidate not found"
+            message="We couldn't find the candidate you're trying to vote for."
+            actionTo="/voting"
+            actionLabel="Back to voting"
+          />
+        </Container>
+      </PageSection>
+    );
+  }
+
   if (!countdownLoading && !votingOpen) {
     return (
       <PageSection $clearHeader>
@@ -176,15 +191,15 @@ export function VotePurchasePage() {
     );
   }
 
-  if (isError || !candidate) {
+  if (!candidate.votable) {
     return (
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
-            title="Candidate not found"
-            message="We couldn't find the candidate you're trying to vote for."
-            actionTo="/voting"
-            actionLabel="Back to voting"
+            title="Voting isn't open for this candidate yet"
+            message={`${candidate.name} hasn't reached the Grand Finale yet — voting opens once they do.`}
+            actionTo={`/voting/${candidate.id}`}
+            actionLabel={`Back to ${candidate.name}`}
           />
         </Container>
       </PageSection>
@@ -224,7 +239,7 @@ export function VotePurchasePage() {
         </CountdownWrap>
 
         <CandidateSummary>
-          <img src={candidate.photo} alt="" />
+          <img src={candidate.photo ?? undefined} alt="" />
           <div>
             <h1>{candidate.name}</h1>
             <p>{candidate.lga}</p>

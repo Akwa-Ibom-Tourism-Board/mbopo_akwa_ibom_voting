@@ -8,6 +8,7 @@ import { media } from "@/theme";
 import { useCandidate, useVotingOverview } from "@/features/voting/api";
 import { ScoreDisclaimerBadge, VotingCountdown } from "@/features/voting/components";
 import { useVotingCountdown } from "@/features/voting/hooks";
+import { parseYoutubeId, youtubeEmbedUrl } from "@/lib/youtube";
 
 // The whole page sits on the brand's dark-green panel gradient, with the
 // same translucent-on-green card treatment the main app's dark sections use.
@@ -85,20 +86,6 @@ const PhotoFrame = styled.div`
   }
 `;
 
-const NumberBadge = styled.span`
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  padding: 6px 16px;
-  border-radius: ${({ theme }) => theme.radii.full};
-  background: ${({ theme }) => theme.colors.secondary.DEFAULT};
-  color: ${({ theme }) => theme.colors.secondary.foreground};
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  box-shadow: ${({ theme }) => theme.shadows.cta};
-`;
-
 const Info = styled.div`
   display: flex;
   flex-direction: column;
@@ -125,13 +112,6 @@ const Lga = styled.p`
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-`;
-
-const Tagline = styled.p`
-  margin: 0;
-  color: ${({ theme }) => theme.alpha(theme.colors.white, 0.85)};
-  font-size: 1.05rem;
-  line-height: 1.6;
 `;
 
 const Stats = styled.div`
@@ -308,12 +288,14 @@ const VideoFrame = styled.div`
   border-radius: ${({ theme }) => theme.radii["2xl"]};
   background: ${({ theme }) => theme.colors.black};
 
-  iframe {
+  iframe,
+  video {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     border: 0;
+    object-fit: cover;
   }
 `;
 
@@ -353,6 +335,12 @@ export function CandidateDetailPage() {
   const entry = overview?.leaderboard.find((item) => item.candidate.id === candidate.id);
   const topEntries = overview?.leaderboard.slice(0, TOP_N) ?? [];
   const maxVotes = topEntries[0]?.candidate.voteCount || 1;
+  const canVoteNow = votingOpen && candidate.votable;
+  const bioParagraphs = (candidate.bio ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const embeddedVideos = (candidate.additionalVideos ?? [])
+    .map((v) => parseYoutubeId(v.youtubeUrl))
+    .filter((id): id is string => Boolean(id))
+    .map(youtubeEmbedUrl);
 
   const handleShare = async () => {
     try {
@@ -380,8 +368,7 @@ export function CandidateDetailPage() {
 
         <Hero>
           <PhotoFrame>
-            <img src={candidate.photo} alt={candidate.name} />
-            <NumberBadge>No. {String(candidate.number).padStart(3, "0")}</NumberBadge>
+            <img src={candidate.photo ?? undefined} alt={candidate.name} />
           </PhotoFrame>
 
           <Info>
@@ -389,7 +376,6 @@ export function CandidateDetailPage() {
               <MapPin size={14} aria-hidden /> {candidate.lga}
             </Lga>
             <Name>{candidate.name}</Name>
-            {candidate.tagline && <Tagline>{candidate.tagline}</Tagline>}
 
             <Stats>
               <Stat>
@@ -409,13 +395,13 @@ export function CandidateDetailPage() {
             {/* <ScoreDisclaimerBadge onDark /> */}
 
             <Actions>
-              {votingOpen ? (
+              {canVoteNow ? (
                 <Button size="lg" variant="secondary" asChild>
                   <Link to={`/voting/${candidate.id}/vote`}>Vote Now</Link>
                 </Button>
               ) : (
                 <Button size="lg" variant="secondary" disabled>
-                  Voting closed
+                  {candidate.votable ? "Voting closed" : "Opens at the Grand Finale"}
                 </Button>
               )}
               <ShareButton size="lg" variant="outline" type="button" onClick={handleShare}>
@@ -446,14 +432,16 @@ export function CandidateDetailPage() {
           </Section>
         )}
 
-        <Section>
-          <SectionTitle>About {candidate.name}</SectionTitle>
-          <Panel>
-            {candidate.story.map((paragraph) => (
-              <Paragraph key={paragraph}>{paragraph}</Paragraph>
-            ))}
-          </Panel>
-        </Section>
+        {bioParagraphs.length > 0 && (
+          <Section>
+            <SectionTitle>About {candidate.name}</SectionTitle>
+            <Panel>
+              {bioParagraphs.map((paragraph) => (
+                <Paragraph key={paragraph}>{paragraph}</Paragraph>
+              ))}
+            </Panel>
+          </Section>
+        )}
 
         {candidate.gallery && candidate.gallery.length > 0 && (
           <Section>
@@ -462,11 +450,16 @@ export function CandidateDetailPage() {
           </Section>
         )}
 
-        {candidate.videoUrls && candidate.videoUrls.length > 0 && (
+        {(candidate.videoPitchUrl || embeddedVideos.length > 0) && (
           <Section>
             <SectionTitle>Videos</SectionTitle>
             <Videos>
-              {candidate.videoUrls.map((url, index) => (
+              {candidate.videoPitchUrl && (
+                <VideoFrame>
+                  <video src={candidate.videoPitchUrl} controls preload="metadata" />
+                </VideoFrame>
+              )}
+              {embeddedVideos.map((url, index) => (
                 <VideoFrame key={url}>
                   <iframe
                     src={url}

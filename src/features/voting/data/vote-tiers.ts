@@ -1,10 +1,4 @@
-import type { VoteTier } from "@/features/voting/types";
-
+// Fallback flat rate, used only for the amount-matches-votes sanity check
+// in voting/api/index.ts — real tiers (which may not be flat) are fetched
+// live from GET /public/pricing; see useVoteTiers.
 export const VOTE_PRICE_NAIRA = 100;
-
-const TIER_VOTES = [1, 5, 10, 20, 50, 100];
-
-export const VOTE_TIERS: VoteTier[] = TIER_VOTES.map((votes) => ({
-  votes,
-  priceNaira: votes * VOTE_PRICE_NAIRA,
-}));

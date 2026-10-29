@@ -1,15 +1,28 @@
+// Mirrors the backend's GET /public/candidates(/:id) response exactly
+// (serializeCandidateForPublic — mbopo_akwa_ibom_backend's
+// src/public/helpers/public-candidate.helpers.ts). No "number" or "tagline"
+// field exists on the real record, so neither appears here.
+export interface CandidateVideo {
+  title: string;
+  youtubeUrl: string;
+}
+
 export interface Candidate {
   id: string;
-  number: number;
   name: string;
-  lga: string;
-  tagline?: string;
-  photo: string;
-  gallery?: string[];
-  videoUrls?: string[];
-  story: string[];
+  lga: string | null;
+  senatorialDistrict?: string;
+  stage: "senatorial_selection" | "grand_finale";
+  photo: string | null;
+  gallery: string[];
+  videoPitchUrl: string | null;
+  additionalVideos: CandidateVideo[];
+  bio: string | null;
   voteCount: number;
-  publicVoteWeightPercent: 10;
+  // Only true once stage === "grand_finale" — the single gate the Vote
+  // button/page is built around (see Q2's answer: visible once past LGA
+  // Selection, votable only at the Grand Finale).
+  votable: boolean;
 }
 
 export interface VoteTier {

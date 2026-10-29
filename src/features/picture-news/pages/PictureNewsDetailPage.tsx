@@ -5,6 +5,7 @@ import { Container, PageSection, StateMessage } from "@/shared/components";
 import { formatDate } from "@/lib/formatters";
 import { usePictureNewsItem } from "@/features/picture-news/api";
 import { NewsGallery } from "@/features/picture-news/components";
+import { parseYoutubeId, youtubeEmbedUrl } from "@/lib/youtube";
 
 const BackLink = styled(Link)`
   display: inline-flex;
@@ -56,6 +57,29 @@ const GallerySection = styled.section`
   margin-top: 40px;
 `;
 
+const Videos = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 40px;
+`;
+
+const VideoFrame = styled.div`
+  position: relative;
+  overflow: hidden;
+  padding-top: 56.25%;
+  border-radius: ${({ theme }) => theme.radii["2xl"]};
+  background: ${({ theme }) => theme.colors.black};
+
+  iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+`;
+
 export function PictureNewsDetailPage() {
   const { id = "" } = useParams();
   const { data: item, isLoading, isError } = usePictureNewsItem(id);
@@ -85,6 +109,11 @@ export function PictureNewsDetailPage() {
     );
   }
 
+  const embeddedVideos = (item.videoUrls ?? [])
+    .map((url) => parseYoutubeId(url))
+    .filter((id): id is string => Boolean(id))
+    .map(youtubeEmbedUrl);
+
   return (
     <PageSection $clearHeader>
       <Container $maxWidth={820}>
@@ -104,6 +133,22 @@ export function PictureNewsDetailPage() {
           <GallerySection>
             <NewsGallery images={item.images} title={item.title} />
           </GallerySection>
+        )}
+
+        {embeddedVideos.length > 0 && (
+          <Videos>
+            {embeddedVideos.map((url, index) => (
+              <VideoFrame key={url}>
+                <iframe
+                  src={url}
+                  title={`${item.title} video ${index + 1}`}
+                  loading="lazy"
+                  allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              </VideoFrame>
+            ))}
+          </Videos>
         )}
       </Container>
     </PageSection>

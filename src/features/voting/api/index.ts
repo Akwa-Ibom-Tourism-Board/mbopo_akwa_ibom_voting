@@ -1,46 +1,41 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MOCK_CANDIDATES } from "@/features/voting/data/mock-candidates";
+import { request } from "@/lib/http";
 import { VOTING_DEADLINE_ISO } from "@/features/voting/data/voting-deadline";
-import { VOTE_PRICE_NAIRA, VOTE_TIERS } from "@/features/voting/data/vote-tiers";
-import type {
-  Candidate,
-  VotePurchase,
-  VotePurchaseResult,
-  VoteTier,
-  VotingOverview,
-} from "@/features/voting/types";
-
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+import { VOTE_PRICE_NAIRA } from "@/features/voting/data/vote-tiers";
+import type { Candidate, VotePurchase, VotePurchaseResult, VoteTier, VotingOverview } from "@/features/voting/types";
 
 export interface CandidateFilters {
   search?: string;
   lga?: string;
 }
 
+// The backend only filters by LGA (GET /public/candidates?lga=) — search is
+// done here, same as the dummy layer did over its in-memory list.
 export async function getCandidates(params?: CandidateFilters): Promise<Candidate[]> {
-  await delay(300);
-  const search = params?.search?.trim().toLowerCase() ?? "";
-  const lga = params?.lga?.trim() ?? "";
+  const query = params?.lga ? `?lga=${encodeURIComponent(params.lga)}` : "";
+  const { candidates } = await request<{ candidates: Candidate[] }>(`/public/candidates${query}`);
 
-  return MOCK_CANDIDATES.filter((candidate) => {
-    const matchesSearch =
-      !search ||
+  const search = params?.search?.trim().toLowerCase() ?? "";
+  if (!search) return candidates;
+  return candidates.filter(
+    (candidate) =>
       candidate.name.toLowerCase().includes(search) ||
-      candidate.lga.toLowerCase().includes(search);
-    const matchesLga = !lga || candidate.lga === lga;
-    return matchesSearch && matchesLga;
-  });
+      (candidate.lga ?? "").toLowerCase().includes(search),
+  );
 }
 
 export async function getCandidate(id: string): Promise<Candidate | null> {
-  await delay(250);
-  return MOCK_CANDIDATES.find((candidate) => candidate.id === id) ?? null;
+  try {
+    return await request<Candidate>(`/public/candidates/${id}`);
+  } catch {
+    return null;
+  }
 }
 
 export async function getVotingOverview(): Promise<VotingOverview> {
-  await delay(200);
-  const totalVotes = MOCK_CANDIDATES.reduce((sum, candidate) => sum + candidate.voteCount, 0);
-  const leaderboard = [...MOCK_CANDIDATES]
+  const [candidates, tiers] = await Promise.all([getCandidates(), getVoteTiers()]);
+  const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.voteCount, 0);
+  const leaderboard = [...candidates]
     .sort((a, b) => b.voteCount - a.voteCount)
     .map((candidate, index) => ({
       rank: index + 1,
@@ -50,46 +45,51 @@ export async function getVotingOverview(): Promise<VotingOverview> {
 
   return {
     deadline: VOTING_DEADLINE_ISO,
-    pricePerVote: VOTE_PRICE_NAIRA,
-    candidateCount: MOCK_CANDIDATES.length,
+    pricePerVote: tiers[0]?.priceNaira && tiers[0]?.votes ? tiers[0].priceNaira / tiers[0].votes : VOTE_PRICE_NAIRA,
+    candidateCount: candidates.length,
     totalVotes,
     leaderboard,
   };
 }
 
-export async function getVoteTiers(): Promise<VoteTier[]> {
-  await delay(200);
-  return [...VOTE_TIERS];
+interface BackendVoteTier {
+  id: string;
+  votes: number;
+  priceNaira: number;
 }
 
-// TODO(payment-integration): replace this simulated flow with a real
-// redirect to the payment gateway (Paystack/Flutterwave are the standard
-// choice for NGN) and a server-confirmed vote credit once the backend
-// exists. Today: wait ~1s (the "Redirecting to payment…" state), pretend the
-// payment succeeded, and credit the votes in the local mock store.
+export async function getVoteTiers(): Promise<VoteTier[]> {
+  const tiers = await request<BackendVoteTier[]>("/public/pricing");
+  return tiers.map((t) => ({ votes: t.votes, priceNaira: t.priceNaira }));
+}
+
+// Payment stays simulated here deliberately (per the product decision for
+// this stage of the build) — the ~1s delay and "Redirecting to payment…"
+// state are untouched. Only the final step is real: crediting the vote
+// count through the backend, which itself re-checks that this candidate
+// has actually reached the Grand Finale (POST /public/votes) — so this
+// amount check is a client-side convenience only, not the source of truth.
 export async function submitVotePurchase({
   candidateId,
   votes,
   amountNaira,
 }: VotePurchase): Promise<VotePurchaseResult> {
-  await delay(1000);
+  await new Promise((resolve) => setTimeout(resolve, 1000));
 
   if (amountNaira !== votes * VOTE_PRICE_NAIRA) {
     throw new Error("Payment amount does not match the number of votes");
   }
 
-  const candidate = MOCK_CANDIDATES.find((item) => item.id === candidateId);
-  if (!candidate) {
-    throw new Error("Candidate not found");
-  }
-
-  candidate.voteCount += votes;
+  const result = await request<{ candidateId: string; voteCount: number }>("/public/votes", {
+    method: "POST",
+    body: JSON.stringify({ candidateId, votes }),
+  });
 
   return {
     candidateId,
     votes,
     amountNaira,
-    updatedVoteCount: candidate.voteCount,
+    updatedVoteCount: result.voteCount,
   };
 }
 

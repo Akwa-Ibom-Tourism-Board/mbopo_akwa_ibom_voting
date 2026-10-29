@@ -1,12 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
-import { MOCK_SPONSORS } from "@/features/sponsors/data/mock-sponsors";
+import { request } from "@/lib/http";
 import type { Sponsor } from "@/features/sponsors/types";
 
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+interface BackendSponsor {
+  id: string;
+  name: string;
+  description: string | null;
+  websiteUrl: string | null;
+  logoUrl: string | null;
+}
+
+const fromBackend = (s: BackendSponsor): Sponsor => ({
+  id: s.id,
+  name: s.name,
+  logo: s.logoUrl ?? "",
+  description: s.description ?? "",
+  websiteUrl: s.websiteUrl ?? undefined,
+});
 
 export async function getSponsors(): Promise<Sponsor[]> {
-  await delay(300);
-  return [...MOCK_SPONSORS];
+  const sponsors = await request<BackendSponsor[]>("/public/sponsors");
+  return sponsors.map(fromBackend);
 }
 
 export function useSponsors() {
