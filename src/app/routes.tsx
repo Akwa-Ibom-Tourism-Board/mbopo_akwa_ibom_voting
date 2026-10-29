@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { Compass } from "lucide-react";
 import { Container, PageSection, PageShell, StateMessage } from "@/shared/components";
 import { PictureNewsDetailPage, PictureNewsListPage } from "@/features/picture-news/pages";
 import {
@@ -14,6 +15,7 @@ function NotFoundPage() {
     <PageSection $clearHeader>
       <Container $maxWidth={720}>
         <StateMessage
+          icon={<Compass size={28} />}
           title="Page not found"
           message="The page you are looking for does not exist."
           actionTo="/picture-news"

@@ -1,4 +1,6 @@
+import { ImageOff, WifiOff } from "lucide-react";
 import { Container, PageHeroBanner, PageSection, StateMessage } from "@/shared/components";
+import { LoadingState } from "@/shared/ui";
 import { usePictureNewsList } from "@/features/picture-news/api";
 import { NewsGrid } from "@/features/picture-news/components";
 
@@ -14,15 +16,20 @@ export function PictureNewsListPage() {
       />
       <PageSection>
         <Container>
-          {isLoading && <StateMessage title="Loading stories…" />}
+          {isLoading && <LoadingState label="Loading stories…" />}
           {isError && (
             <StateMessage
+              icon={<WifiOff size={28} />}
               title="Unable to load photo news"
               message="Something went wrong. Please try again shortly."
             />
           )}
           {data && data.length === 0 && (
-            <StateMessage title="No stories yet" message="Check back soon for new updates." />
+            <StateMessage
+              icon={<ImageOff size={28} />}
+              title="No stories yet"
+              message="Check back soon for new updates."
+            />
           )}
           {data && data.length > 0 && <NewsGrid items={data} />}
         </Container>

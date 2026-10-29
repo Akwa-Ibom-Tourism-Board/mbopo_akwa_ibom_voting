@@ -1,8 +1,8 @@
 import styled from "styled-components";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, MapPin, Share2 } from "lucide-react";
+import { ArrowLeft, MapPin, Share2, UserX } from "lucide-react";
 import { Container, ImageGallery, PageSection, StateMessage } from "@/shared/components";
-import { Button, sonnerToast } from "@/shared/ui";
+import { Button, LoadingState, sonnerToast } from "@/shared/ui";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { media } from "@/theme";
 import { useCandidate, useVotingOverview } from "@/features/voting/api";
@@ -311,7 +311,7 @@ export function CandidateDetailPage() {
     return (
       <PageSection $clearHeader>
         <Container>
-          <StateMessage title="Loading candidate…" />
+          <LoadingState label="Loading candidate…" />
         </Container>
       </PageSection>
     );
@@ -322,6 +322,7 @@ export function CandidateDetailPage() {
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
+            icon={<UserX size={28} />}
             title="Candidate not found"
             message="This candidate doesn't exist or is no longer listed."
             actionTo="/voting"

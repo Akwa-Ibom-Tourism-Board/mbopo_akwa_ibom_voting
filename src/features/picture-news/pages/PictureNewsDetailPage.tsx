@@ -1,7 +1,8 @@
 import styled from "styled-components";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileX } from "lucide-react";
 import { Container, PageSection, StateMessage } from "@/shared/components";
+import { LoadingState } from "@/shared/ui";
 import { formatDate } from "@/lib/formatters";
 import { usePictureNewsItem } from "@/features/picture-news/api";
 import { NewsGallery } from "@/features/picture-news/components";
@@ -88,7 +89,7 @@ export function PictureNewsDetailPage() {
     return (
       <PageSection $clearHeader>
         <Container $maxWidth={820}>
-          <StateMessage title="Loading story…" />
+          <LoadingState label="Loading story…" />
         </Container>
       </PageSection>
     );
@@ -99,6 +100,7 @@ export function PictureNewsDetailPage() {
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
+            icon={<FileX size={28} />}
             title="Story not found"
             message="This story doesn't exist or has been removed."
             actionTo="/picture-news"

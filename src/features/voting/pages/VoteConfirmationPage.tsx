@@ -1,8 +1,8 @@
 import styled from "styled-components";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, History } from "lucide-react";
 import { Container, PageSection, StateMessage } from "@/shared/components";
-import { Button, Card } from "@/shared/ui";
+import { Button, Card, LoadingState } from "@/shared/ui";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { useCandidate } from "@/features/voting/api";
 import type { VoteConfirmationState } from "@/features/voting/types";
@@ -79,7 +79,7 @@ export function VoteConfirmationPage() {
     return (
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
-          <StateMessage title="Loading…" />
+          <LoadingState />
         </Container>
       </PageSection>
     );
@@ -91,6 +91,7 @@ export function VoteConfirmationPage() {
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
+            icon={<History size={28} />}
             title="No recent vote to show"
             message="Start a vote to see its confirmation here."
             actionTo={candidate ? `/voting/${candidate.id}/vote` : "/voting"}

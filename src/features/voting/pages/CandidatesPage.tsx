@@ -1,6 +1,8 @@
 import { useState } from "react";
 import styled from "styled-components";
+import { SearchX, WifiOff } from "lucide-react";
 import { Container, PageHeroBanner, PageSection, StateMessage } from "@/shared/components";
+import { LoadingState } from "@/shared/ui";
 import { useDebouncedValue } from "@/shared/hooks";
 import { media } from "@/theme";
 import { useCandidates } from "@/features/voting/api";
@@ -52,9 +54,10 @@ export function CandidatesPage() {
             <LgaFilter value={lga} onChange={setLga} />
           </Toolbar>
 
-          {isLoading && <StateMessage title="Loading candidates…" />}
+          {isLoading && <LoadingState label="Loading candidates…" />}
           {isError && (
             <StateMessage
+              icon={<WifiOff size={28} />}
               title="Unable to load candidates"
               message="Something went wrong. Please try again shortly."
             />
@@ -67,6 +70,7 @@ export function CandidatesPage() {
               </ResultCount>
               {data.length === 0 ? (
                 <StateMessage
+                  icon={<SearchX size={28} />}
                   title="No candidates found"
                   message="Try a different name or choose another LGA."
                 />

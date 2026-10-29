@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 import { Link } from "react-router-dom";
+import { Frown } from "lucide-react";
 import { Button } from "@/shared/ui";
 
 const Frame = styled.div`
@@ -9,6 +10,23 @@ const Frame = styled.div`
   border-radius: ${({ theme }) => theme.radii["2xl"]};
   background: ${({ theme }) => theme.colors.card};
   text-align: center;
+`;
+
+const float = keyframes`
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+`;
+
+const IconWrap = styled.div`
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: ${({ theme }) => theme.alpha(theme.colors.primary.DEFAULT, 0.08)};
+  color: ${({ theme }) => theme.colors.primary.DEFAULT};
+  animation: ${float} 2.8s ease-in-out infinite;
 `;
 
 const Title = styled.h2`
@@ -32,14 +50,20 @@ const Action = styled.div`
 export interface StateMessageProps {
   title: string;
   message?: ReactNode;
+  // Defaults to a plain frown glyph for empty/error/not-found states —
+  // pass null to show no icon at all (used for the plain "Loading…" calls,
+  // which render their own spinner instead; see shared/ui's Spinner).
+  icon?: ReactNode | null;
   actionTo?: string;
   actionLabel?: string;
 }
 
-// One treatment for loading / empty / error / not-found states across the app.
-export function StateMessage({ title, message, actionTo, actionLabel }: StateMessageProps) {
+// One treatment for empty / error / not-found states across the app — see
+// shared/ui's Spinner/LoadingState for the loading case instead.
+export function StateMessage({ title, message, icon, actionTo, actionLabel }: StateMessageProps) {
   return (
     <Frame role="status">
+      {icon !== null && <IconWrap>{icon ?? <Frown size={28} />}</IconWrap>}
       <Title>{title}</Title>
       {message && <Copy>{message}</Copy>}
       {actionTo && actionLabel && (

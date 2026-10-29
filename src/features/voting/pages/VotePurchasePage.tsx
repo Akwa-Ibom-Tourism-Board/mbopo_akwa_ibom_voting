@@ -2,9 +2,9 @@ import styled from "styled-components";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Clock3, Lock, UserX } from "lucide-react";
 import { Container, PageSection, StateMessage } from "@/shared/components";
-import { Button, Card, Input, Label, sonnerToast } from "@/shared/ui";
+import { Button, Card, Input, Label, LoadingState, sonnerToast } from "@/shared/ui";
 import { digitsOnlyOnChange, voteQuantitySchema } from "@/lib/validation";
 import { formatCurrency, formatNumber } from "@/lib/formatters";
 import { media } from "@/theme";
@@ -155,7 +155,7 @@ export function VotePurchasePage() {
     return (
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
-          <StateMessage title="Loading…" />
+          <LoadingState />
         </Container>
       </PageSection>
     );
@@ -166,6 +166,7 @@ export function VotePurchasePage() {
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
+            icon={<UserX size={28} />}
             title="Candidate not found"
             message="We couldn't find the candidate you're trying to vote for."
             actionTo="/voting"
@@ -181,6 +182,7 @@ export function VotePurchasePage() {
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
+            icon={<Lock size={28} />}
             title="Voting has closed"
             message="The voting deadline has passed, so new votes can no longer be bought."
             actionTo="/voting"
@@ -196,6 +198,7 @@ export function VotePurchasePage() {
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
+            icon={<Clock3 size={28} />}
             title="Voting isn't open for this candidate yet"
             message={`${candidate.name} hasn't reached the Grand Finale yet — voting opens once they do.`}
             actionTo={`/voting/${candidate.id}`}
