@@ -75,7 +75,7 @@ export function Footer() {
         <div>
           <ColumnHeading>Contact</ColumnHeading>
           <ColumnLinks>
-            <a href="mailto:hello@mbopo.ng">hello@mbopo.ng</a>
+            <a href="mailto:mbopo.akwaibomstate@gmail.com">mbopo.akwaibomstate@gmail.com</a>
             <a href="tel:+2348023311264">+234 802 331 1264</a>
           </ColumnLinks>
         </div>
