@@ -66,6 +66,7 @@ const PhotoLink = styled(Link)`
     aspect-ratio: 4 / 5;
     object-fit: cover;
     object-position: top;
+    transform-origin: top;
     transition: transform ${({ theme }) => theme.transitions.base};
   }
 

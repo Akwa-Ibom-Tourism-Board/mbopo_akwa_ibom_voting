@@ -8,7 +8,7 @@ const Grid = styled.div`
   gap: 16px;
 `;
 
-const Thumb = styled.button`
+const Thumb = styled.button<{ $portrait: boolean }>`
   padding: 0;
   border: 0;
   overflow: hidden;
@@ -18,8 +18,10 @@ const Thumb = styled.button`
 
   img {
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: ${({ $portrait }) => ($portrait ? "4 / 5" : "4 / 3")};
     object-fit: cover;
+    /* Keeps heads in frame on photos of people. */
+    object-position: ${({ $portrait }) => ($portrait ? "top" : "center")};
     transition: transform ${({ theme }) => theme.transitions.base};
   }
 
@@ -51,9 +53,11 @@ const HiddenText = styled.div`
 export interface ImageGalleryProps {
   images: string[];
   altPrefix: string;
+  // Tall thumbnails anchored at the top, for photos of people.
+  portrait?: boolean;
 }
 
-export function ImageGallery({ images, altPrefix }: ImageGalleryProps) {
+export function ImageGallery({ images, altPrefix, portrait = false }: ImageGalleryProps) {
   const [active, setActive] = useState<number | null>(null);
   const activeImage = active === null ? undefined : images[active];
 
@@ -64,6 +68,7 @@ export function ImageGallery({ images, altPrefix }: ImageGalleryProps) {
           <Thumb
             key={src}
             type="button"
+            $portrait={portrait}
             aria-label={`Enlarge ${altPrefix} ${index + 1}`}
             onClick={() => setActive(index)}
           >

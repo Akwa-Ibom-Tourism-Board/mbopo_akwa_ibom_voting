@@ -287,14 +287,12 @@ const VideoFrame = styled.div`
   border-radius: ${({ theme }) => theme.radii["2xl"]};
   background: ${({ theme }) => theme.colors.black};
 
-  iframe,
-  video {
+  iframe {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     border: 0;
-    object-fit: cover;
   }
 `;
 
@@ -435,19 +433,18 @@ export function CandidateDetailPage() {
         {candidate.gallery && candidate.gallery.length > 0 && (
           <Section>
             <SectionTitle>Gallery</SectionTitle>
-            <ImageGallery images={candidate.gallery} altPrefix={`${candidate.name} photo`} />
+            <ImageGallery
+              images={candidate.gallery}
+              altPrefix={`${candidate.name} photo`}
+              portrait
+            />
           </Section>
         )}
 
-        {(candidate.videoPitchUrl || embeddedVideos.length > 0) && (
+        {embeddedVideos.length > 0 && (
           <Section>
             <SectionTitle>Videos</SectionTitle>
             <Videos>
-              {candidate.videoPitchUrl && (
-                <VideoFrame>
-                  <video src={candidate.videoPitchUrl} controls preload="metadata" />
-                </VideoFrame>
-              )}
               {embeddedVideos.map((url, index) => (
                 <VideoFrame key={url}>
                   <iframe

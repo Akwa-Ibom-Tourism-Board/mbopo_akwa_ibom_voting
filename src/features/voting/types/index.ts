@@ -15,7 +15,6 @@ export interface Candidate {
   stage: "grand_finale";
   photo: string | null;
   gallery: string[];
-  videoPitchUrl: string | null;
   additionalVideos: CandidateVideo[];
   bio: string | null;
   voteCount: number;
