@@ -337,7 +337,10 @@ export function CandidateDetailPage() {
   const topEntries = overview?.leaderboard.slice(0, TOP_N) ?? [];
   const maxVotes = topEntries[0]?.candidate.voteCount || 1;
   const canVoteNow = votingOpen && candidate.votable;
-  const bioParagraphs = (candidate.bio ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const bioParagraphs = (candidate.bio ?? "")
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
   const embeddedVideos = (candidate.additionalVideos ?? [])
     .map((v) => parseYoutubeId(v.youtubeUrl))
     .filter((id): id is string => Boolean(id))
@@ -402,7 +405,7 @@ export function CandidateDetailPage() {
                 </Button>
               ) : (
                 <Button size="lg" variant="secondary" disabled>
-                  {candidate.votable ? "Voting closed" : "Opens at the Grand Finale"}
+                  {candidate.votable ? "Voting closed" : "Not yet opened"}
                 </Button>
               )}
               <ShareButton size="lg" variant="outline" type="button" onClick={handleShare}>

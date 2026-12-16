@@ -118,6 +118,14 @@ const Actions = styled.div`
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-top: 4px;
+
+  /* Grid items default to min-width: auto, which refuses to shrink below
+     an unwrapped button's text — without this, a long disabled-state
+     label (e.g. "Voting closed") pushes the button past the card edge
+     instead of fitting its 1fr column. */
+  > * {
+    min-width: 0;
+  }
 `;
 
 // Quieter at rest, focal on card hover — but only where hover exists, so on
@@ -168,7 +176,7 @@ export function CandidateCard({ candidate }: { candidate: Candidate }) {
               </Button>
             ) : (
               <Button variant="secondary" disabled>
-                {candidate.votable ? "Voting closed" : "Opens at the Grand Finale"}
+                {candidate.votable ? "Voting closed" : "Not yet opened"}
               </Button>
             )}
           </Actions>

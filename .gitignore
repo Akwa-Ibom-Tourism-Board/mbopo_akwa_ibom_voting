@@ -32,3 +32,4 @@ BUILD_ME.md
 *.sln
 *.sw?
 .env.example
+.env

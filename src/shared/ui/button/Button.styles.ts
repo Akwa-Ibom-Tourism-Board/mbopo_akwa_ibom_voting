@@ -92,12 +92,15 @@ export const StyledButton = styled.button<{
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   border-radius: ${({ theme }) => theme.radii.full};
   border: none;
   font-size: 0.875rem;
   font-weight: 600;
   width: auto;
+  max-width: 100%;
   cursor: pointer;
   transition:
     color ${({ theme }) => theme.transitions.fast},
