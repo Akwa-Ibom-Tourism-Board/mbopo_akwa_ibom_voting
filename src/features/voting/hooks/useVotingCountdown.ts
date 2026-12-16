@@ -10,6 +10,8 @@ export interface VotingCountdown {
   status: VotingStatus | null;
   isOpen: boolean;
   votedFor: string | null;
+  // False when voting is open with no set closing time.
+  hasDeadline: boolean;
   hours: number;
   minutes: number;
   seconds: number;
@@ -44,6 +46,7 @@ export function useVotingCountdown(): VotingCountdown {
     status: data?.status ?? null,
     isOpen: data?.status === "open" && !reached,
     votedFor: data?.votedFor ?? null,
+    hasDeadline: Boolean(target),
     hours: Math.floor(totalSeconds / 3600),
     minutes: Math.floor((totalSeconds % 3600) / 60),
     seconds: totalSeconds % 60,
