@@ -6,6 +6,7 @@ import { Button, Card, LoadingState } from "@/shared/ui";
 import { formatNumber } from "@/lib/formatters";
 import { useCandidate } from "@/features/voting/api";
 import type { VoteConfirmationState } from "@/features/voting/types";
+import { candidatePath } from "@/features/voting/paths";
 
 const Box = styled(Card)`
   padding: 40px 24px;
@@ -70,10 +71,10 @@ const Actions = styled.div`
 `;
 
 export function VoteConfirmationPage() {
-  const { candidateId = "" } = useParams();
+  const { referenceCode = "" } = useParams();
   const location = useLocation();
   const state = location.state as VoteConfirmationState | null;
-  const { data: candidate, isLoading } = useCandidate(candidateId);
+  const { data: candidate, isLoading } = useCandidate(referenceCode);
 
   if (isLoading) {
     return (
@@ -125,7 +126,7 @@ export function VoteConfirmationPage() {
 
           <Actions>
             <Button asChild>
-              <Link to={`/voting/${candidate.id}`}>View {candidate.name}</Link>
+              <Link to={candidatePath(candidate)}>View {candidate.name}</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/voting">Back to all candidates</Link>

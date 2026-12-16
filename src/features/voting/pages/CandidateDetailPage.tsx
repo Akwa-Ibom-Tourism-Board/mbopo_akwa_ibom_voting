@@ -1,5 +1,5 @@
 import styled from "styled-components";
-import { Link, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Share2, UserX } from "lucide-react";
 import { Container, ImageGallery, PageSection, StateMessage } from "@/shared/components";
 import { Button, LoadingState, sonnerToast } from "@/shared/ui";
@@ -8,6 +8,7 @@ import { media } from "@/theme";
 import { useCandidate, useVotingOverview } from "@/features/voting/api";
 import { ScoreDisclaimerBadge, VoteButton, VotingCountdown } from "@/features/voting/components";
 import { parseYoutubeId, youtubeEmbedUrl } from "@/lib/youtube";
+import { candidatePath } from "@/features/voting/paths";
 
 // The whole page sits on the brand's dark-green panel gradient, with the
 // same translucent-on-green card treatment the main app's dark sections use.
@@ -99,6 +100,14 @@ const Name = styled.h1`
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.02em;
+`;
+
+const Code = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.alpha(theme.colors.white, 0.75)};
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
 `;
 
 const Lga = styled.p`
@@ -299,8 +308,8 @@ const VideoFrame = styled.div`
 const TOP_N = 5;
 
 export function CandidateDetailPage() {
-  const { candidateId = "" } = useParams();
-  const { data: candidate, isLoading, isError } = useCandidate(candidateId);
+  const { referenceCode = "" } = useParams();
+  const { data: candidate, isLoading, isError } = useCandidate(referenceCode);
   const { data: overview } = useVotingOverview();
 
   if (isLoading) {
@@ -327,6 +336,11 @@ export function CandidateDetailPage() {
         </Container>
       </PageSection>
     );
+  }
+
+  // Old id links (and lower-case codes) move to the reference code address.
+  if (candidate.referenceCode && candidate.referenceCode !== referenceCode) {
+    return <Navigate to={candidatePath(candidate)} replace />;
   }
 
   const entry = overview?.leaderboard.find((item) => item.candidate.id === candidate.id);
@@ -375,6 +389,7 @@ export function CandidateDetailPage() {
               <MapPin size={14} aria-hidden /> {candidate.lga}
             </Lga>
             <Name>{candidate.name}</Name>
+            {candidate.referenceCode && <Code>Ref: {candidate.referenceCode}</Code>}
 
             <Stats>
               <Stat>

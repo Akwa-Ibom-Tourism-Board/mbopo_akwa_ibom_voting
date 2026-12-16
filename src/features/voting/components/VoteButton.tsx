@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/shared/ui";
 import { useVotingCountdown } from "@/features/voting/hooks";
+import { candidatePath } from "@/features/voting/paths";
 import type { Candidate } from "@/features/voting/types";
 
 // The one place that decides what the vote button says.
@@ -10,7 +11,7 @@ export function VoteButton({ candidate, size }: { candidate: Candidate; size?: "
   if (isOpen && !votedFor && candidate.votable) {
     return (
       <Button size={size} variant="secondary" asChild>
-        <Link to={`/voting/${candidate.id}/vote`}>Vote Now</Link>
+        <Link to={`${candidatePath(candidate)}/vote`}>Vote Now</Link>
       </Button>
     );
   }

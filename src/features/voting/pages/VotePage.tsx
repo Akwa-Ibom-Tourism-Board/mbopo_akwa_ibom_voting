@@ -23,6 +23,7 @@ import { media } from "@/theme";
 import { useCandidate, useCastVote, useRequestVoteCode } from "@/features/voting/api";
 import { VotingCountdown } from "@/features/voting/components";
 import { useVotingCountdown } from "@/features/voting/hooks";
+import { candidatePath } from "@/features/voting/paths";
 import type { VoteConfirmationState } from "@/features/voting/types";
 
 const BackLink = styled(Link)`
@@ -124,9 +125,9 @@ interface FormValues {
 }
 
 export function VotePage() {
-  const { candidateId = "" } = useParams();
+  const { referenceCode = "" } = useParams();
   const navigate = useNavigate();
-  const { data: candidate, isLoading, isError } = useCandidate(candidateId);
+  const { data: candidate, isLoading, isError } = useCandidate(referenceCode);
   const { isOpen, status, votedFor, isLoading: stateLoading } = useVotingCountdown();
   const sendCode = useRequestVoteCode();
   const vote = useCastVote();
@@ -217,7 +218,7 @@ export function VotePage() {
     try {
       await vote.mutateAsync({ candidateId: candidate.id, email: sentTo, code });
       const state: VoteConfirmationState = { voted: true };
-      navigate(`/voting/${candidate.id}/vote/confirmation`, { state });
+      navigate(`${candidatePath(candidate)}/vote/confirmation`, { state });
     } catch (error) {
       setCode("");
       sonnerToast.error(friendlyMessage(error, "Couldn't record your vote."));
@@ -227,7 +228,7 @@ export function VotePage() {
   return (
     <PageSection $clearHeader>
       <Container $maxWidth={720}>
-        <BackLink to={`/voting/${candidate.id}`}>
+        <BackLink to={candidatePath(candidate)}>
           <ArrowLeft size={16} aria-hidden /> Back to {candidate.name}
         </BackLink>
 

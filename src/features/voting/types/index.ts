@@ -9,6 +9,8 @@ export interface CandidateVideo {
 
 export interface Candidate {
   id: string;
+  // Used in the candidate's web address.
+  referenceCode: string | null;
   name: string;
   lga: string | null;
   senatorialDistrict?: string;

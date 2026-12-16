@@ -34,9 +34,9 @@ export function AppRoutes() {
         <Route path="/picture-news" element={<PictureNewsListPage />} />
         <Route path="/picture-news/:id" element={<PictureNewsDetailPage />} />
         <Route path="/voting" element={<CandidatesPage />} />
-        <Route path="/voting/:candidateId" element={<CandidateDetailPage />} />
-        <Route path="/voting/:candidateId/vote" element={<VotePage />} />
-        <Route path="/voting/:candidateId/vote/confirmation" element={<VoteConfirmationPage />} />
+        <Route path="/voting/:referenceCode" element={<CandidateDetailPage />} />
+        <Route path="/voting/:referenceCode/vote" element={<VotePage />} />
+        <Route path="/voting/:referenceCode/vote/confirmation" element={<VoteConfirmationPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>

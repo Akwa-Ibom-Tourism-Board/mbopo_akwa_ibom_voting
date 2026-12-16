@@ -9,6 +9,8 @@ import { VoteCountBadge } from "./VoteCountBadge";
 // The glow lives on a blurred pseudo-element behind the card (hence
 // `isolation` + z-index -1) so it reads as radiant light rather than a hard
 // outline; the ring + depth shadow sit on the card surface itself.
+import { candidatePath } from "@/features/voting/paths";
+
 const Frame = styled.article`
   position: relative;
   isolation: isolate;
@@ -114,6 +116,14 @@ const Spacer = styled.div`
   flex: 1;
 `;
 
+const Code = styled.p`
+  margin: 4px 0 0;
+  color: ${({ theme }) => theme.colors.muted.foreground};
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+`;
+
 const Actions = styled.div`
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -150,13 +160,14 @@ export function CandidateCard({ candidate }: { candidate: Candidate }) {
   return (
     <Frame>
       <Surface>
-        <PhotoLink to={`/voting/${candidate.id}`} tabIndex={-1} aria-hidden>
+        <PhotoLink to={candidatePath(candidate)} tabIndex={-1} aria-hidden>
           <img src={candidate.photo ?? undefined} alt="" loading="lazy" />
         </PhotoLink>
         <Body>
           <div>
             <Name>{candidate.name}</Name>
             <Lga>{candidate.lga}</Lga>
+            {candidate.referenceCode && <Code>{candidate.referenceCode}</Code>}
           </div>
           {candidate.bio && <Bio>{candidate.bio}</Bio>}
           <Spacer />
@@ -166,7 +177,7 @@ export function CandidateCard({ candidate }: { candidate: Candidate }) {
           </div> */}
           <Actions>
             <DetailsButton variant="outline" asChild>
-              <Link to={`/voting/${candidate.id}`}>View Details</Link>
+              <Link to={candidatePath(candidate)}>View Details</Link>
             </DetailsButton>
             <VoteButton candidate={candidate} />
           </Actions>
