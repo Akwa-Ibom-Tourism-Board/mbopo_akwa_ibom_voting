@@ -1,8 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { request } from "@/lib/http";
-import { VOTING_DEADLINE_ISO } from "@/features/voting/data/voting-deadline";
-import { VOTE_PRICE_NAIRA } from "@/features/voting/data/vote-tiers";
-import type { Candidate, VotePurchase, VotePurchaseResult, VoteTier, VotingOverview } from "@/features/voting/types";
+import { getDeviceId } from "@/lib/device";
+import type {
+  Candidate,
+  VoteRequest,
+  VoteResult,
+  VotingOverview,
+  VotingState,
+} from "@/features/voting/types";
 
 export interface CandidateFilters {
   search?: string;
@@ -10,7 +15,7 @@ export interface CandidateFilters {
 }
 
 // The backend only filters by LGA (GET /public/candidates?lga=) — search is
-// done here, same as the dummy layer did over its in-memory list.
+// done here.
 export async function getCandidates(params?: CandidateFilters): Promise<Candidate[]> {
   const query = params?.lga ? `?lga=${encodeURIComponent(params.lga)}` : "";
   const { candidates } = await request<{ candidates: Candidate[] }>(`/public/candidates${query}`);
@@ -33,7 +38,7 @@ export async function getCandidate(id: string): Promise<Candidate | null> {
 }
 
 export async function getVotingOverview(): Promise<VotingOverview> {
-  const [candidates, tiers] = await Promise.all([getCandidates(), getVoteTiers()]);
+  const candidates = await getCandidates();
   const totalVotes = candidates.reduce((sum, candidate) => sum + candidate.voteCount, 0);
   const leaderboard = [...candidates]
     .sort((a, b) => b.voteCount - a.voteCount)
@@ -43,54 +48,26 @@ export async function getVotingOverview(): Promise<VotingOverview> {
       percent: totalVotes ? (candidate.voteCount / totalVotes) * 100 : 0,
     }));
 
-  return {
-    deadline: VOTING_DEADLINE_ISO,
-    pricePerVote: tiers[0]?.priceNaira && tiers[0]?.votes ? tiers[0].priceNaira / tiers[0].votes : VOTE_PRICE_NAIRA,
-    candidateCount: candidates.length,
-    totalVotes,
-    leaderboard,
-  };
+  return { candidateCount: candidates.length, totalVotes, leaderboard };
 }
 
-interface BackendVoteTier {
-  id: string;
-  votes: number;
-  priceNaira: number;
+// The voting window and whether this device has voted.
+export function getVotingState(): Promise<VotingState> {
+  return request<VotingState>(`/public/voting?deviceId=${getDeviceId()}`);
 }
 
-export async function getVoteTiers(): Promise<VoteTier[]> {
-  const tiers = await request<BackendVoteTier[]>("/public/pricing");
-  return tiers.map((t) => ({ votes: t.votes, priceNaira: t.priceNaira }));
-}
-
-// Payment stays simulated here deliberately (per the product decision for
-// this stage of the build) — the ~1s delay and "Redirecting to payment…"
-// state are untouched. Only the final step is real: crediting the vote
-// count through the backend, which itself re-checks that this candidate
-// has actually reached the Grand Finale (POST /public/votes) — so this
-// amount check is a client-side convenience only, not the source of truth.
-export async function submitVotePurchase({
-  candidateId,
-  votes,
-  amountNaira,
-}: VotePurchase): Promise<VotePurchaseResult> {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-
-  if (amountNaira !== votes * VOTE_PRICE_NAIRA) {
-    throw new Error("Payment amount does not match the number of votes");
-  }
-
-  const result = await request<{ candidateId: string; voteCount: number }>("/public/votes", {
+export async function requestVoteCode(input: VoteRequest & { captchaToken: string }) {
+  await request("/public/votes/code", {
     method: "POST",
-    body: JSON.stringify({ candidateId, votes }),
+    body: JSON.stringify({ ...input, deviceId: getDeviceId() }),
   });
+}
 
-  return {
-    candidateId,
-    votes,
-    amountNaira,
-    updatedVoteCount: result.voteCount,
-  };
+export function castVote(input: VoteRequest & { code: string }): Promise<VoteResult> {
+  return request<VoteResult>("/public/votes", {
+    method: "POST",
+    body: JSON.stringify({ ...input, deviceId: getDeviceId() }),
+  });
 }
 
 export function useCandidates(params?: CandidateFilters) {
@@ -110,29 +87,32 @@ export function useCandidate(id: string) {
 }
 
 export function useVotingOverview() {
+  return useQuery({ queryKey: ["voting-overview"], queryFn: getVotingOverview });
+}
+
+export function useVotingState() {
   return useQuery({
-    queryKey: ["voting-overview"],
-    queryFn: getVotingOverview,
+    queryKey: ["voting-state"],
+    queryFn: getVotingState,
+    // Picks up a changed schedule without a reload.
+    refetchInterval: 60_000,
   });
 }
 
-export function useVoteTiers() {
-  return useQuery({
-    queryKey: ["vote-tiers"],
-    queryFn: getVoteTiers,
-  });
+export function useRequestVoteCode() {
+  return useMutation({ mutationFn: requestVoteCode });
 }
 
-export function useSubmitVotePurchase() {
+export function useCastVote() {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: submitVotePurchase,
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["candidates"] }),
-        queryClient.invalidateQueries({ queryKey: ["candidate"] }),
-        queryClient.invalidateQueries({ queryKey: ["voting-overview"] }),
-      ]),
+    mutationFn: castVote,
+    // Also on failure: "already voted" means the page is out of date.
+    onSettled: () =>
+      Promise.all(
+        ["candidates", "candidate", "voting-overview", "voting-state"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      ),
   });
 }

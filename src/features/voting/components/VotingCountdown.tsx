@@ -56,24 +56,27 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
 // Built for dark-green surfaces (the page banner and the candidate page).
 export function VotingCountdown() {
-  const { isLoading, isOpen, hours, minutes, seconds } = useVotingCountdown();
+  const { isLoading, status, hours, minutes, seconds } = useVotingCountdown();
 
-  if (isLoading) return null;
+  // Nothing to show while loading, or if the state couldn't be fetched.
+  if (isLoading || !status) return null;
 
-  if (!isOpen) {
+  if (status === "closed" || status === "unscheduled") {
     return (
       <Frame>
         <Label>
-          <Clock size={14} aria-hidden /> Voting has closed
+          <Clock size={14} aria-hidden />{" "}
+          {status === "closed" ? "Voting has closed" : "Voting opens soon"}
         </Label>
       </Frame>
     );
   }
 
+  const heading = status === "upcoming" ? "Voting opens in" : "Voting closes in";
   return (
-    <Frame role="timer" aria-label="Time left to vote">
+    <Frame role="timer" aria-label={heading}>
       <Label>
-        <Clock size={14} aria-hidden /> Voting closes in
+        <Clock size={14} aria-hidden /> {heading}
       </Label>
       <Units>
         <Unit>

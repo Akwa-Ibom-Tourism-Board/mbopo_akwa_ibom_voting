@@ -6,7 +6,7 @@ import {
   CandidateDetailPage,
   CandidatesPage,
   VoteConfirmationPage,
-  VotePurchasePage,
+  VotePage,
 } from "@/features/voting/pages";
 import { SponsorsPage } from "@/features/sponsors/pages";
 
@@ -35,7 +35,7 @@ export function AppRoutes() {
         <Route path="/picture-news/:id" element={<PictureNewsDetailPage />} />
         <Route path="/voting" element={<CandidatesPage />} />
         <Route path="/voting/:candidateId" element={<CandidateDetailPage />} />
-        <Route path="/voting/:candidateId/vote" element={<VotePurchasePage />} />
+        <Route path="/voting/:candidateId/vote" element={<VotePage />} />
         <Route path="/voting/:candidateId/vote/confirmation" element={<VoteConfirmationPage />} />
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="*" element={<NotFoundPage />} />

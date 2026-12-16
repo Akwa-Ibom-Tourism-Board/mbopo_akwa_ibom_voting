@@ -71,8 +71,14 @@ export function CandidatesPage() {
               {data.length === 0 ? (
                 <StateMessage
                   icon={<SearchX size={28} />}
-                  title="No candidates found"
-                  message="Try a different name or choose another LGA."
+                  title={
+                    debouncedSearch || lga !== ALL_LGAS ? "No candidates found" : "No finalists yet"
+                  }
+                  message={
+                    debouncedSearch || lga !== ALL_LGAS
+                      ? "Try a different name or choose another LGA."
+                      : "Finalists appear here once the Grand Finale begins."
+                  }
                 />
               ) : (
                 <CandidateGrid candidates={data} />

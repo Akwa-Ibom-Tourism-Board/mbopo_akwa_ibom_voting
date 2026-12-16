@@ -109,29 +109,6 @@ export const ColumnLinks = styled.nav`
   }
 `;
 
-export const Socials = styled.div`
-  display: flex;
-  gap: 8px;
-`;
-
-export const Social = styled.a`
-  display: grid;
-  width: 29px;
-  height: 29px;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 50%;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.secondary.DEFAULT};
-    color: ${({ theme }) => theme.colors.secondary.DEFAULT};
-  }
-`;
-
 export const FooterBottom = styled.div`
   display: flex;
   flex-direction: column;

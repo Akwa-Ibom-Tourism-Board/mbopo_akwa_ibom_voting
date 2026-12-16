@@ -3,7 +3,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { CheckCircle2, History } from "lucide-react";
 import { Container, PageSection, StateMessage } from "@/shared/components";
 import { Button, Card, LoadingState } from "@/shared/ui";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatNumber } from "@/lib/formatters";
 import { useCandidate } from "@/features/voting/api";
 import type { VoteConfirmationState } from "@/features/voting/types";
 
@@ -85,17 +85,17 @@ export function VoteConfirmationPage() {
     );
   }
 
-  // Direct visit/refresh with no purchase in session: nothing to confirm.
-  if (!candidate || !state) {
+  // Direct visit/refresh with no vote just cast: nothing to confirm.
+  if (!candidate || !state?.voted) {
     return (
       <PageSection $clearHeader>
         <Container $maxWidth={720}>
           <StateMessage
             icon={<History size={28} />}
             title="No recent vote to show"
-            message="Start a vote to see its confirmation here."
-            actionTo={candidate ? `/voting/${candidate.id}/vote` : "/voting"}
-            actionLabel={candidate ? "Vote now" : "Back to voting"}
+            message="Cast your vote to see its confirmation here."
+            actionTo="/voting"
+            actionLabel="Back to voting"
           />
         </Container>
       </PageSection>
@@ -109,11 +109,8 @@ export function VoteConfirmationPage() {
           <Icon>
             <CheckCircle2 size={36} aria-hidden />
           </Icon>
-          <Title>Votes recorded — thank you!</Title>
-          <Lead>
-            Your {formatNumber(state.votes)} {state.votes === 1 ? "vote has" : "votes have"} been
-            added for {candidate.name}.
-          </Lead>
+          <Title>Vote recorded — thank you!</Title>
+          <Lead>Your vote for {candidate.name} has been counted.</Lead>
 
           <Stats>
             <div>
@@ -121,15 +118,7 @@ export function VoteConfirmationPage() {
               <dd>{candidate.name}</dd>
             </div>
             <div>
-              <dt>Votes purchased</dt>
-              <dd>{formatNumber(state.votes)}</dd>
-            </div>
-            <div>
-              <dt>Amount paid</dt>
-              <dd>{formatCurrency(state.amountNaira)}</dd>
-            </div>
-            <div>
-              <dt>{candidate.name}'s total votes</dt>
+              <dt>Total votes</dt>
               <dd>{formatNumber(candidate.voteCount)}</dd>
             </div>
           </Stats>

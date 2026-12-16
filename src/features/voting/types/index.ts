@@ -12,41 +12,41 @@ export interface Candidate {
   name: string;
   lga: string | null;
   senatorialDistrict?: string;
-  stage: "senatorial_selection" | "grand_finale";
+  stage: "grand_finale";
   photo: string | null;
   gallery: string[];
   videoPitchUrl: string | null;
   additionalVideos: CandidateVideo[];
   bio: string | null;
   voteCount: number;
-  // Only true once stage === "grand_finale" — the single gate the Vote
-  // button/page is built around (see Q2's answer: visible once past LGA
-  // Selection, votable only at the Grand Finale).
+  // True for finalists still in the running.
   votable: boolean;
 }
 
-export interface VoteTier {
-  votes: number;
-  priceNaira: number;
+export type VotingStatus = "unscheduled" | "upcoming" | "open" | "closed";
+
+export interface VotingState {
+  status: VotingStatus;
+  opensAt: string | null;
+  closesAt: string | null;
+  serverTime: string;
+  // The candidate this device voted for, if it has voted.
+  votedFor: string | null;
 }
 
-export interface VotePurchase {
+export interface VoteRequest {
   candidateId: string;
-  votes: number;
-  amountNaira: number;
+  email: string;
 }
 
-export interface VotePurchaseResult extends VotePurchase {
-  updatedVoteCount: number;
+export interface VoteResult {
+  candidateId: string;
+  voteCount: number;
 }
 
-// Passed via router state by VotePurchasePage. When a real payment gateway
-// is wired in, this page becomes the callback target: read the payment
-// reference from the URL, verify it with the backend, then render this view.
+// Passed via router state to the thank-you page.
 export interface VoteConfirmationState {
-  votes: number;
-  amountNaira: number;
-  updatedVoteCount: number;
+  voted: true;
 }
 
 export interface LeaderboardEntry {
@@ -56,8 +56,6 @@ export interface LeaderboardEntry {
 }
 
 export interface VotingOverview {
-  deadline: string; // ISO date
-  pricePerVote: number;
   candidateCount: number;
   totalVotes: number;
   leaderboard: LeaderboardEntry[];

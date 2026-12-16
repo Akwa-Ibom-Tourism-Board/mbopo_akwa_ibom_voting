@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Button, Card } from "@/shared/ui";
 import type { Candidate } from "@/features/voting/types";
 import { ScoreDisclaimerBadge } from "./ScoreDisclaimerBadge";
-import { useVotingCountdown } from "@/features/voting/hooks";
+import { VoteButton } from "./VoteButton";
 import { VoteCountBadge } from "./VoteCountBadge";
 
 // The glow lives on a blurred pseudo-element behind the card (hence
@@ -146,9 +146,6 @@ const DetailsButton = styled(Button)`
 `;
 
 export function CandidateCard({ candidate }: { candidate: Candidate }) {
-  const { isOpen } = useVotingCountdown();
-  const canVoteNow = isOpen && candidate.votable;
-
   return (
     <Frame>
       <Surface>
@@ -170,15 +167,7 @@ export function CandidateCard({ candidate }: { candidate: Candidate }) {
             <DetailsButton variant="outline" asChild>
               <Link to={`/voting/${candidate.id}`}>View Details</Link>
             </DetailsButton>
-            {canVoteNow ? (
-              <Button variant="secondary" asChild>
-                <Link to={`/voting/${candidate.id}/vote`}>Vote Now</Link>
-              </Button>
-            ) : (
-              <Button variant="secondary" disabled>
-                {candidate.votable ? "Voting closed" : "Not yet opened"}
-              </Button>
-            )}
+            <VoteButton candidate={candidate} />
           </Actions>
         </Body>
       </Surface>

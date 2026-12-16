@@ -3,11 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, MapPin, Share2, UserX } from "lucide-react";
 import { Container, ImageGallery, PageSection, StateMessage } from "@/shared/components";
 import { Button, LoadingState, sonnerToast } from "@/shared/ui";
-import { formatCurrency, formatNumber } from "@/lib/formatters";
+import { formatNumber } from "@/lib/formatters";
 import { media } from "@/theme";
 import { useCandidate, useVotingOverview } from "@/features/voting/api";
-import { ScoreDisclaimerBadge, VotingCountdown } from "@/features/voting/components";
-import { useVotingCountdown } from "@/features/voting/hooks";
+import { ScoreDisclaimerBadge, VoteButton, VotingCountdown } from "@/features/voting/components";
 import { parseYoutubeId, youtubeEmbedUrl } from "@/lib/youtube";
 
 // The whole page sits on the brand's dark-green panel gradient, with the
@@ -305,7 +304,6 @@ export function CandidateDetailPage() {
   const { candidateId = "" } = useParams();
   const { data: candidate, isLoading, isError } = useCandidate(candidateId);
   const { data: overview } = useVotingOverview();
-  const { isOpen: votingOpen } = useVotingCountdown();
 
   if (isLoading) {
     return (
@@ -336,7 +334,6 @@ export function CandidateDetailPage() {
   const entry = overview?.leaderboard.find((item) => item.candidate.id === candidate.id);
   const topEntries = overview?.leaderboard.slice(0, TOP_N) ?? [];
   const maxVotes = topEntries[0]?.candidate.voteCount || 1;
-  const canVoteNow = votingOpen && candidate.votable;
   const bioParagraphs = (candidate.bio ?? "")
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -399,15 +396,7 @@ export function CandidateDetailPage() {
             {/* <ScoreDisclaimerBadge onDark /> */}
 
             <Actions>
-              {canVoteNow ? (
-                <Button size="lg" variant="secondary" asChild>
-                  <Link to={`/voting/${candidate.id}/vote`}>Vote Now</Link>
-                </Button>
-              ) : (
-                <Button size="lg" variant="secondary" disabled>
-                  {candidate.votable ? "Voting closed" : "Not yet opened"}
-                </Button>
-              )}
+              <VoteButton candidate={candidate} size="lg" />
               <ShareButton size="lg" variant="outline" type="button" onClick={handleShare}>
                 <Share2 size={16} aria-hidden /> Share
               </ShareButton>
@@ -422,10 +411,6 @@ export function CandidateDetailPage() {
                 <div>
                   <strong>{overview.candidateCount}</strong>
                   <span>Candidates</span>
-                </div>
-                <div>
-                  <strong>{formatCurrency(overview.pricePerVote)}</strong>
-                  <span>Per vote</span>
                 </div>
                 <div>
                   <strong>{formatNumber(overview.totalVotes)}</strong>

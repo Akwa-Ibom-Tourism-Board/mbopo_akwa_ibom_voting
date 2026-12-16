@@ -15,8 +15,6 @@ import {
   FooterContact,
   ColumnHeading,
   ColumnLinks,
-  Socials,
-  Social,
   FooterBottom,
 } from "./Footer.styles";
 
@@ -41,17 +39,6 @@ export function Footer() {
           <FooterContact href="tel:+2348023311264">
             <Phone size={13} aria-hidden /> For Enquiries: +234 802 331 1264
           </FooterContact>
-          <Socials>
-            <Social href="https://instagram.com" aria-label="Instagram">
-              ig
-            </Social>
-            <Social href="https://facebook.com" aria-label="Facebook">
-              fb
-            </Social>
-            <Social href="https://x.com" aria-label="X">
-              x
-            </Social>
-          </Socials>
         </BrandColumn>
 
         <div>

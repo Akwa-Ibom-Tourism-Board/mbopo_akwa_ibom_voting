@@ -22,20 +22,29 @@ interface ApiEnvelope<T> {
 // Entirely unauthenticated — every route this site calls is one of the
 // backend's /public/* endpoints (see mbopo_akwa_ibom_backend's src/public/).
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers as Record<string, string>) },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers as Record<string, string>) },
+    });
+  } catch {
+    throw new ApiError("We couldn't reach the server. Check your connection.", 0);
+  }
 
   if (response.status === 204) return undefined as T;
 
   const body = (await response.json().catch(() => undefined)) as ApiEnvelope<T> | undefined;
 
   if (!response.ok) {
-    throw new ApiError(body?.message ?? response.statusText, response.status, body?.errors);
+    const fallback =
+      response.status === 429 ? "Too many tries. Please wait a minute." : response.statusText;
+    throw new ApiError(body?.message ?? fallback, response.status, body?.errors);
   }
 
-  return body?.data as T;
+  // A page instead of JSON means the API address is wrong.
+  if (!body) throw new ApiError("The server sent an unexpected reply.", 502);
+  return body.data as T;
 }
 
 export function friendlyMessage(

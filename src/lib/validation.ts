@@ -1,11 +1,7 @@
 import { z } from "zod";
 
-export const voteQuantitySchema = z.object({
-  votes: z.coerce
-    .number({ invalid_type_error: "Enter a valid number of votes" })
-    .int("Votes must be a whole number")
-    .positive("Votes must be greater than zero")
-    .max(10000, "Maximum is 10,000 votes"),
+export const voterEmailSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address").max(254),
 });
 
 export const digitsOnlyOnChange = (value: string): string => value.replace(/\D/g, "");

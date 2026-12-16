@@ -24,7 +24,7 @@ const Badge = styled.span<{ $onDark: boolean }>`
 `;
 
 // Always-visible (never tooltip-only) reminder that public votes are worth
-// 10% of the final score — shown on cards, the profile and the purchase page.
+// 10% of the final score — shown on cards, the profile and the vote page.
 export function ScoreDisclaimerBadge({ onDark = false }: { onDark?: boolean }) {
   return (
     <Badge $onDark={onDark}>
