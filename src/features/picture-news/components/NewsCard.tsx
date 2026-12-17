@@ -22,12 +22,11 @@ const Frame = styled(Card)`
       ${({ theme }) => theme.shadows.xl};
   }
 
-  /* The whole photo, never cropped; same box on every card. */
+  /* Portrait box, to suit the portrait photos from camp. */
   img {
     width: 100%;
-    aspect-ratio: 4 / 3;
-    object-fit: contain;
-    background: ${({ theme }) => theme.colors.muted.DEFAULT};
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
   }
 `;
 
