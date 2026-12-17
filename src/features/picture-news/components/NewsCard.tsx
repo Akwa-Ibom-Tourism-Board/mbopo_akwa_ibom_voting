@@ -22,11 +22,12 @@ const Frame = styled(Card)`
       ${({ theme }) => theme.shadows.xl};
   }
 
+  /* The whole photo, never cropped; same box on every card. */
   img {
     width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    object-position: top;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: ${({ theme }) => theme.colors.muted.DEFAULT};
   }
 `;
 

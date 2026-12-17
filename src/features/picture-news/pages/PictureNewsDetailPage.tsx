@@ -18,11 +18,12 @@ const BackLink = styled(Link)`
   font-weight: 700;
 `;
 
+// The photo at its own shape, shrunk only if it's taller than the screen.
 const Hero = styled.img`
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  object-position: top;
+  display: block;
+  max-width: 100%;
+  max-height: 80vh;
+  margin: 0 auto;
   border-radius: ${({ theme }) => theme.radii["2xl"]};
   box-shadow: ${({ theme }) => theme.shadows.lg};
 `;
