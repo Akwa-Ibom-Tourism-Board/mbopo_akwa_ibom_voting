@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import ReCAPTCHA from "react-google-recaptcha";
 import { useForm } from "react-hook-form";
@@ -120,6 +120,9 @@ const Checkout = styled.div`
   }
 `;
 
+// Matches the server's one-code-a-minute rule.
+const RESEND_SECONDS = 60;
+
 interface FormValues {
   email: string;
 }
@@ -137,6 +140,13 @@ export function VotePage() {
   const [code, setCode] = useState("");
   const [captcha, setCaptcha] = useState<string | null>(null);
   const captchaRef = useRef<ReCAPTCHA>(null);
+  // Seconds until another code may be requested; counts down once a code is sent.
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const {
     register,
@@ -202,6 +212,7 @@ export function VotePage() {
       });
       setSentTo(email);
       setCode("");
+      setCooldown(RESEND_SECONDS);
       sonnerToast.success("Code sent. Check your email.");
     } catch (error) {
       sonnerToast.error(friendlyMessage(error, "Couldn't send the code."));
@@ -211,6 +222,18 @@ export function VotePage() {
       setCaptcha(null);
     }
   });
+
+  const onResend = async () => {
+    if (!sentTo || cooldown > 0 || sendCode.isPending) return;
+    try {
+      await sendCode.mutateAsync({ candidateId: candidate.id, email: sentTo, resend: true });
+      setCode("");
+      setCooldown(RESEND_SECONDS);
+      sonnerToast.success("New code sent. Check your email.");
+    } catch (error) {
+      sonnerToast.error(friendlyMessage(error, "Couldn't send a new code."));
+    }
+  };
 
   const onCode = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -307,8 +330,20 @@ export function VotePage() {
               >
                 {vote.isPending ? "Recording your vote…" : `Vote for ${candidate.name}`}
               </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={cooldown > 0 || sendCode.isPending}
+                onClick={onResend}
+              >
+                {sendCode.isPending
+                  ? "Sending…"
+                  : cooldown > 0
+                    ? `Send me a new code (${cooldown}s)`
+                    : "Send me a new code"}
+              </Button>
               <Button type="button" variant="ghost" onClick={() => setSentTo(null)}>
-                Use another email or send a new code
+                Use a different email
               </Button>
             </Checkout>
           </Panel>

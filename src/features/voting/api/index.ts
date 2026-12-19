@@ -56,7 +56,11 @@ export function getVotingState(): Promise<VotingState> {
   return request<VotingState>(`/public/voting?deviceId=${getDeviceId()}`);
 }
 
-export async function requestVoteCode(input: VoteRequest & { captchaToken: string }) {
+// `resend` asks again for the code already sent to this address, which
+// needs no new captcha.
+export async function requestVoteCode(
+  input: VoteRequest & { captchaToken?: string; resend?: boolean },
+) {
   await request("/public/votes/code", {
     method: "POST",
     body: JSON.stringify({ ...input, deviceId: getDeviceId() }),

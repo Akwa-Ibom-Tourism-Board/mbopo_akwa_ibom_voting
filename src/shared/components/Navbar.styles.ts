@@ -30,7 +30,7 @@ export const HeaderFrame = styled.header`
 `;
 
 // Slim government strip above the main nav: state crest + ARISE logo and the
-// commission name on the left, the Mbopo Portal button on the right.
+// commission name.
 export const TopBar = styled.div`
   background: ${({ theme }) => theme.colors.primary.DEFAULT};
   color: ${({ theme }) => theme.colors.white};
@@ -91,30 +91,6 @@ export const GovName = styled.span`
 
   ${media.md} {
     font-size: 11px;
-  }
-`;
-
-export const PortalButton = styled.a`
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  height: 28px;
-  padding: 0 14px;
-  border-radius: ${({ theme }) => theme.radii.full};
-  background: ${({ theme }) => theme.colors.secondary.DEFAULT};
-  color: ${({ theme }) => theme.colors.secondary.foreground};
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition:
-    transform ${({ theme }) => theme.transitions.fast},
-    background-color ${({ theme }) => theme.transitions.fast};
-
-  &:hover {
-    transform: translateY(-1px);
-    background: ${({ theme }) => theme.alpha(theme.colors.secondary.DEFAULT, 0.9)};
   }
 `;
 

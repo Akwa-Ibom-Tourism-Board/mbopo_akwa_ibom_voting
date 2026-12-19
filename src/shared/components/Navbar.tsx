@@ -4,7 +4,6 @@ import { Link, useLocation } from "react-router-dom";
 import akwaIbomLogo from "@/assets/akwa-ibom-logo-main.png";
 import ariseLogo from "@/assets/arise-logo-main.png";
 import mbopoLogo from "@/assets/mbopo-logo.webp";
-import { MAIN_SITE_URL } from "@/lib/constants";
 import {
   HeaderFrame,
   TopBar,
@@ -13,7 +12,6 @@ import {
   GovLogos,
   GovLogo,
   GovName,
-  PortalButton,
   HeaderBar,
   NavOverlay,
   Bar,
@@ -80,7 +78,6 @@ export function Navbar({ variant = "solid" }: NavbarProps) {
               </GovLogos>
               <GovName>Akwa Ibom State Hotels and Tourism Development Commission</GovName>
             </GovCluster>
-            <PortalButton href={MAIN_SITE_URL}>Mbopo Portal</PortalButton>
           </TopBarInner>
         </TopBar>
 

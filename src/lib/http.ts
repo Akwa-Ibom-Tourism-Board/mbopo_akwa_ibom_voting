@@ -51,5 +51,7 @@ export function friendlyMessage(
   error: unknown,
   fallback = "Something went wrong. Please try again.",
 ): string {
-  return error instanceof ApiError && error.status < 500 ? error.message : fallback;
+  return error instanceof ApiError && (error.status < 500 || error.status === 503)
+    ? error.message
+    : fallback;
 }
