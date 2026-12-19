@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import ReCAPTCHA from "react-google-recaptcha";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, Clock3, Lock, UserX } from "lucide-react";
 import { Container, PageSection, StateMessage } from "@/shared/components";
@@ -16,7 +14,12 @@ import {
   OtpInputSlots,
   sonnerToast,
 } from "@/shared/ui";
-import { digitsOnlyOnChange, voterEmailSchema } from "@/lib/validation";
+import {
+  digitsOnlyOnChange,
+  formatNgPhone,
+  normalizeNgPhone,
+  voterEmailSchema,
+} from "@/lib/validation";
 import { friendlyMessage } from "@/lib/http";
 import { RECAPTCHA_SITE_KEY } from "@/lib/config";
 import { media } from "@/theme";
@@ -123,9 +126,46 @@ const Checkout = styled.div`
 // Matches the server's one-code-a-minute rule.
 const RESEND_SECONDS = 60;
 
-interface FormValues {
-  email: string;
+type Channel = "email" | "sms";
+
+// Who is voting, once their email or number has passed the checks.
+interface Who {
+  channel: Channel;
+  label: string;
+  request: { email: string } | { phone: string };
 }
+
+function readContact(channel: Channel, raw: string): Who | null {
+  if (channel === "email") {
+    const parsed = voterEmailSchema.safeParse({ email: raw });
+    return parsed.success
+      ? { channel, label: parsed.data.email, request: { email: parsed.data.email } }
+      : null;
+  }
+  const phone = normalizeNgPhone(raw);
+  return phone ? { channel, label: formatNgPhone(phone), request: { phone } } : null;
+}
+
+const Tabs = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: ${({ theme }) => theme.radii.xl};
+  background: ${({ theme }) => theme.colors.muted.DEFAULT};
+`;
+
+const Tab = styled.button<{ $active: boolean }>`
+  padding: 10px 12px;
+  border: 0;
+  border-radius: ${({ theme }) => theme.radii.lg};
+  background: ${({ $active, theme }) => ($active ? theme.colors.card : "transparent")};
+  box-shadow: ${({ $active, theme }) => ($active ? theme.shadows.sm : "none")};
+  color: ${({ $active, theme }) =>
+    $active ? theme.colors.primary.DEFAULT : theme.colors.muted.foreground};
+  font-weight: 700;
+  cursor: pointer;
+`;
 
 export function VotePage() {
   const { referenceCode = "" } = useParams();
@@ -136,7 +176,7 @@ export function VotePage() {
   const vote = useCastVote();
 
   // Set once a code has been emailed; the form then asks for it.
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<Who | null>(null);
   const [code, setCode] = useState("");
   const [captcha, setCaptcha] = useState<string | null>(null);
   const captchaRef = useRef<ReCAPTCHA>(null);
@@ -148,14 +188,10 @@ export function VotePage() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<FormValues>({
-    resolver: zodResolver(voterEmailSchema),
-    defaultValues: { email: "" },
-  });
+  // How the voter wants the code: by email or by text message.
+  const [channel, setChannel] = useState<Channel>("email");
+  const [contact, setContact] = useState("");
+  const [contactError, setContactError] = useState<string | null>(null);
 
   const blocked = (icon: React.ReactNode, title: string, message: string) => (
     <PageSection $clearHeader>
@@ -203,17 +239,30 @@ export function VotePage() {
     return blocked(<Lock size={28} />, "Not open for voting", "Only finalists can receive votes.");
   }
 
-  const onEmail = handleSubmit(async ({ email }) => {
+  const onSend = async (event: React.FormEvent) => {
+    event.preventDefault();
+    const who = readContact(channel, contact);
+    if (!who) {
+      setContactError(
+        channel === "email"
+          ? "Enter a valid email address"
+          : "Enter a valid Nigerian mobile number, e.g. 0803 123 4567",
+      );
+      return;
+    }
+    setContactError(null);
     try {
       await sendCode.mutateAsync({
         candidateId: candidate.id,
-        email,
+        ...who.request,
         captchaToken: captcha ?? "",
       });
-      setSentTo(email);
+      setSentTo(who);
       setCode("");
       setCooldown(RESEND_SECONDS);
-      sonnerToast.success("Code sent. Check your email.");
+      sonnerToast.success(
+        channel === "email" ? "Code sent. Check your email." : "Code sent by text message.",
+      );
     } catch (error) {
       sonnerToast.error(friendlyMessage(error, "Couldn't send the code."));
     } finally {
@@ -221,15 +270,19 @@ export function VotePage() {
       captchaRef.current?.reset();
       setCaptcha(null);
     }
-  });
+  };
 
   const onResend = async () => {
     if (!sentTo || cooldown > 0 || sendCode.isPending) return;
     try {
-      await sendCode.mutateAsync({ candidateId: candidate.id, email: sentTo, resend: true });
+      await sendCode.mutateAsync({ candidateId: candidate.id, ...sentTo.request, resend: true });
       setCode("");
       setCooldown(RESEND_SECONDS);
-      sonnerToast.success("New code sent. Check your email.");
+      sonnerToast.success(
+        sentTo.channel === "email"
+          ? "New code sent. Check your email."
+          : "New code sent by text message.",
+      );
     } catch (error) {
       sonnerToast.error(friendlyMessage(error, "Couldn't send a new code."));
     }
@@ -239,7 +292,7 @@ export function VotePage() {
     event.preventDefault();
     if (!sentTo || code.length !== 6) return;
     try {
-      await vote.mutateAsync({ candidateId: candidate.id, email: sentTo, code });
+      await vote.mutateAsync({ candidateId: candidate.id, ...sentTo.request, code });
       const state: VoteConfirmationState = { voted: true };
       navigate(`${candidatePath(candidate)}/vote/confirmation`, { state });
     } catch (error) {
@@ -268,22 +321,45 @@ export function VotePage() {
         </CandidateSummary>
 
         {!sentTo ? (
-          <Panel as="form" onSubmit={onEmail} noValidate>
+          <Panel as="form" onSubmit={onSend} noValidate>
             <PanelTitle>Cast your vote</PanelTitle>
             <Muted>
-              Each person gets one vote for the whole contest. We'll email you a code to confirm
-              it's you.
+              Each person gets one vote for the whole contest. We'll send you a code to confirm it's
+              you.
             </Muted>
+            <Tabs role="tablist" aria-label="Where should we send your code?">
+              {(["email", "sms"] as const).map((option) => (
+                <Tab
+                  key={option}
+                  type="button"
+                  role="tab"
+                  aria-selected={channel === option}
+                  $active={channel === option}
+                  onClick={() => {
+                    setChannel(option);
+                    setContact("");
+                    setContactError(null);
+                  }}
+                >
+                  {option === "email" ? "Email" : "Text message"}
+                </Tab>
+              ))}
+            </Tabs>
             <Field>
-              <Label htmlFor="voter-email">Email address</Label>
+              <Label htmlFor="voter-contact">
+                {channel === "email" ? "Email address" : "Mobile number"}
+              </Label>
               <Input
-                id="voter-email"
-                type="email"
-                autoComplete="email"
-                invalid={Boolean(errors.email)}
-                {...register("email")}
+                id="voter-contact"
+                type={channel === "email" ? "email" : "tel"}
+                inputMode={channel === "email" ? "email" : "tel"}
+                autoComplete={channel === "email" ? "email" : "tel"}
+                placeholder={channel === "email" ? "you@example.com" : "0803 123 4567"}
+                invalid={Boolean(contactError)}
+                value={contact}
+                onChange={(event) => setContact(event.target.value)}
               />
-              {errors.email && <FieldError role="alert">{errors.email.message}</FieldError>}
+              {contactError && <FieldError role="alert">{contactError}</FieldError>}
             </Field>
             {RECAPTCHA_SITE_KEY && (
               <ReCAPTCHA
@@ -300,7 +376,11 @@ export function VotePage() {
                 variant="secondary"
                 disabled={sendCode.isPending || (Boolean(RECAPTCHA_SITE_KEY) && !captcha)}
               >
-                {sendCode.isPending ? "Sending code…" : "Email me a code"}
+                {sendCode.isPending
+                  ? "Sending code…"
+                  : channel === "email"
+                    ? "Email me a code"
+                    : "Text me a code"}
               </Button>
             </Checkout>
           </Panel>
@@ -308,8 +388,8 @@ export function VotePage() {
           <Panel as="form" onSubmit={onCode} noValidate>
             <PanelTitle>Enter your code</PanelTitle>
             <Muted>
-              We sent a 6-digit code to <strong>{sentTo}</strong>. It expires in 10 minutes; check
-              spam if you don't see it.
+              We sent a 6-digit code to <strong>{sentTo.label}</strong>. It expires in 10 minutes
+              {sentTo.channel === "email" ? "; check spam if you don't see it." : "."}
             </Muted>
             <OtpInput
               maxLength={6}
@@ -343,7 +423,7 @@ export function VotePage() {
                     : "Send me a new code"}
               </Button>
               <Button type="button" variant="ghost" onClick={() => setSentTo(null)}>
-                Use a different email
+                {sentTo.channel === "email" ? "Use a different email" : "Use a different number"}
               </Button>
             </Checkout>
           </Panel>

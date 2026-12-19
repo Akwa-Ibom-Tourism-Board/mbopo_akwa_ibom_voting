@@ -35,9 +35,11 @@ export interface VotingState {
   votedFor: string | null;
 }
 
+// A voter is an email address or a phone number, never both.
 export interface VoteRequest {
   candidateId: string;
-  email: string;
+  email?: string;
+  phone?: string;
 }
 
 export interface VoteResult {
