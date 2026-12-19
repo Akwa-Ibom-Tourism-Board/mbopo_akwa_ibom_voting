@@ -31,6 +31,8 @@ export interface VotingState {
   opensAt: string | null;
   closesAt: string | null;
   serverTime: string;
+  // How voting codes are sent: chosen by admins.
+  codeChannel: "email" | "sms" | "both";
   // The candidate this device voted for, if it has voted.
   votedFor: string | null;
 }

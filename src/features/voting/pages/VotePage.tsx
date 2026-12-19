@@ -23,7 +23,12 @@ import {
 import { friendlyMessage } from "@/lib/http";
 import { RECAPTCHA_SITE_KEY } from "@/lib/config";
 import { media } from "@/theme";
-import { useCandidate, useCastVote, useRequestVoteCode } from "@/features/voting/api";
+import {
+  useCandidate,
+  useCastVote,
+  useRequestVoteCode,
+  useVotingState,
+} from "@/features/voting/api";
 import { VotingCountdown } from "@/features/voting/components";
 import { useVotingCountdown } from "@/features/voting/hooks";
 import { candidatePath } from "@/features/voting/paths";
@@ -172,6 +177,7 @@ export function VotePage() {
   const navigate = useNavigate();
   const { data: candidate, isLoading, isError } = useCandidate(referenceCode);
   const { isOpen, status, votedFor, isLoading: stateLoading } = useVotingCountdown();
+  const { data: votingState } = useVotingState();
   const sendCode = useRequestVoteCode();
   const vote = useCastVote();
 
@@ -189,7 +195,15 @@ export function VotePage() {
   }, [cooldown]);
 
   // How the voter wants the code: by email or by text message.
-  const [channel, setChannel] = useState<Channel>("email");
+  const [chosenChannel, setChannel] = useState<Channel>("email");
+  // Admins decide which of the two are on. Falls back to the one that is.
+  const allowed: Channel[] =
+    votingState?.codeChannel === "sms"
+      ? ["sms"]
+      : votingState?.codeChannel === "email"
+        ? ["email"]
+        : ["email", "sms"];
+  const channel: Channel = allowed.includes(chosenChannel) ? chosenChannel : allowed[0]!;
   const [contact, setContact] = useState("");
   const [contactError, setContactError] = useState<string | null>(null);
 
@@ -327,24 +341,26 @@ export function VotePage() {
               Each person gets one vote for the whole contest. We'll send you a code to confirm it's
               you.
             </Muted>
-            <Tabs role="tablist" aria-label="Where should we send your code?">
-              {(["email", "sms"] as const).map((option) => (
-                <Tab
-                  key={option}
-                  type="button"
-                  role="tab"
-                  aria-selected={channel === option}
-                  $active={channel === option}
-                  onClick={() => {
-                    setChannel(option);
-                    setContact("");
-                    setContactError(null);
-                  }}
-                >
-                  {option === "email" ? "Email" : "Text message"}
-                </Tab>
-              ))}
-            </Tabs>
+            {allowed.length > 1 && (
+              <Tabs role="tablist" aria-label="Where should we send your code?">
+                {allowed.map((option) => (
+                  <Tab
+                    key={option}
+                    type="button"
+                    role="tab"
+                    aria-selected={channel === option}
+                    $active={channel === option}
+                    onClick={() => {
+                      setChannel(option);
+                      setContact("");
+                      setContactError(null);
+                    }}
+                  >
+                    {option === "email" ? "Email" : "Text message"}
+                  </Tab>
+                ))}
+              </Tabs>
+            )}
             <Field>
               <Label htmlFor="voter-contact">
                 {channel === "email" ? "Email address" : "Mobile number"}
